@@ -65,7 +65,15 @@ describe("createServer", () => {
     const payload: StatusPayload = {
       lastRun: { startedAt: "t0", finishedAt: "t1", sent: 3, failed: 1 },
       unsent: [
-        { id: 42, title: "Article", url: "https://x/42", reason: "smtp_error", attempts: 2, lastAttemptAt: "t1" },
+        {
+          id: 42,
+          title: "Article",
+          url: "https://x/42",
+          reason: "smtp_error",
+          lastError: "Invalid login: 535 5.7.8",
+          attempts: 2,
+          lastAttemptAt: "t1",
+        },
       ],
     };
     const base = await listen({

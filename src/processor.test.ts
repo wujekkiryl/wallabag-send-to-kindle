@@ -89,13 +89,14 @@ describe("runTick", () => {
     expect(wallabag.addTag).not.toHaveBeenCalled();
     expect(wallabag.removeTag).not.toHaveBeenCalled();
     expect(status.getStatus().unsent[0]?.reason).toBe("too_large");
+    expect(status.getStatus().unsent[0]?.lastError).toContain("60.0MB");
   });
 
   it("leaves SOURCE_TAG in place when SMTP fails, classifying the reason as smtp_error", async () => {
     const entries = [entry(1)];
     const wallabag = fakeWallabag(entries);
     const mailer = fakeMailer();
-    mailer.sendEpub.mockRejectedValue(new SmtpError("smtp down"));
+    mailer.sendEpub.mockRejectedValue(new SmtpError('Failed to send "entry-1.epub" to me@kindle.com', new Error("Invalid login: 535 5.7.8")));
     const status = createStatusStore();
 
     const result = await runTick({
@@ -111,6 +112,9 @@ describe("runTick", () => {
     expect(wallabag.addTag).not.toHaveBeenCalled();
     expect(wallabag.removeTag).not.toHaveBeenCalled();
     expect(status.getStatus().unsent[0]?.reason).toBe("smtp_error");
+    expect(status.getStatus().unsent[0]?.lastError).toBe(
+      'Failed to send "entry-1.epub" to me@kindle.com: Invalid login: 535 5.7.8',
+    );
   });
 
   it("adds SENT_TAG then removes SOURCE_TAG when SENT_TAG is set", async () => {
@@ -164,7 +168,7 @@ describe("runTick", () => {
     const wallabag = fakeWallabag(entries);
     const mailer = fakeMailer();
     const status = createStatusStore();
-    status.recordUnsent({ id: 1, title: "Entry 1", url: "https://example.com/1", reason: "smtp_error" });
+    status.recordUnsent({ id: 1, title: "Entry 1", url: "https://example.com/1", reason: "smtp_error", lastError: "boom" });
 
     await runTick({
       wallabag,

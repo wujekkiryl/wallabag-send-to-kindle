@@ -67,7 +67,15 @@ In-memory monitoring payload (resets on restart):
 {
   "lastRun": { "startedAt": "2026-08-24T12:00:00.000Z", "finishedAt": "2026-08-24T12:00:05.000Z", "sent": 3, "failed": 1 },
   "unsent": [
-    { "id": 42, "title": "Some Article", "url": "https://wallabag.example.com/article/42", "reason": "smtp_error", "attempts": 2, "lastAttemptAt": "2026-08-24T12:00:05.000Z" }
+    {
+      "id": 42,
+      "title": "Some Article",
+      "url": "https://wallabag.example.com/article/42",
+      "reason": "smtp_error",
+      "lastError": "Invalid login: 535 5.7.8 Username and Password not accepted",
+      "attempts": 2,
+      "lastAttemptAt": "2026-08-24T12:00:05.000Z"
+    }
   ]
 }
 ```

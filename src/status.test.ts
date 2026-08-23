@@ -18,19 +18,20 @@ describe("createStatusStore", () => {
     let tick = 0;
     const store = createStatusStore(() => `t${tick++}`);
 
-    store.recordUnsent({ id: 42, title: "Article", url: "https://x/42", reason: "smtp_error" });
-    store.recordUnsent({ id: 42, title: "Article", url: "https://x/42", reason: "smtp_error" });
+    store.recordUnsent({ id: 42, title: "Article", url: "https://x/42", reason: "smtp_error", lastError: "Invalid login" });
+    store.recordUnsent({ id: 42, title: "Article", url: "https://x/42", reason: "smtp_error", lastError: "Invalid login" });
 
     const [entry] = store.getStatus().unsent;
     expect(store.getStatus().unsent).toHaveLength(1);
     expect(entry?.attempts).toBe(2);
     expect(entry?.lastAttemptAt).toBe("t1");
+    expect(entry?.lastError).toBe("Invalid login");
   });
 
   it("removes an entry from unsent once cleared", () => {
     const store = createStatusStore();
-    store.recordUnsent({ id: 1, title: "A", url: "https://x/1", reason: "wallabag_error" });
-    store.recordUnsent({ id: 2, title: "B", url: "https://x/2", reason: "smtp_error" });
+    store.recordUnsent({ id: 1, title: "A", url: "https://x/1", reason: "wallabag_error", lastError: "boom" });
+    store.recordUnsent({ id: 2, title: "B", url: "https://x/2", reason: "smtp_error", lastError: "boom" });
 
     store.clearUnsent(1);
 

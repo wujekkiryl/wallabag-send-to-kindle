@@ -10,6 +10,7 @@ export interface UnsentEntry {
   title: string;
   url: string;
   reason: string;
+  lastError: string;
   attempts: number;
   lastAttemptAt: string;
 }
@@ -24,6 +25,7 @@ export interface RecordUnsentInput {
   title: string;
   url: string;
   reason: string;
+  lastError: string;
 }
 
 export interface StatusStore {

@@ -1,3 +1,4 @@
+import { describeError } from "./errors.js";
 import type { Logger } from "./logger.js";
 
 const REFRESH_SKEW_MS = 60_000;
@@ -135,11 +136,7 @@ export function createWallabagClient(opts: WallabagClientOptions): WallabagClien
 
   function describeTokenFailure(err: unknown): string {
     if (err instanceof TokenHttpError) return `${err.status} ${err.text}`;
-    if (err instanceof Error) {
-      const cause = (err as Error & { cause?: unknown }).cause;
-      return cause instanceof Error ? `${err.message}: ${cause.message}` : err.message;
-    }
-    return String(err);
+    return describeError(err);
   }
 
   async function authenticate(): Promise<TokenState> {

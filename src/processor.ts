@@ -1,4 +1,5 @@
 import type { Config } from "./config.js";
+import { describeError } from "./errors.js";
 import type { Logger } from "./logger.js";
 import type { Mailer } from "./mailer.js";
 import { SmtpError } from "./mailer.js";
@@ -49,7 +50,8 @@ export async function runTick(deps: ProcessorDeps): Promise<LastRun> {
       const maxBytes = deps.config.maxAttachmentMb * 1024 * 1024;
 
       if (sizeBytes > maxBytes) {
-        deps.status.recordUnsent({ id: entry.id, title: entry.title, url: entry.url, reason: "too_large" });
+        const lastError = `Attachment is ${(sizeBytes / (1024 * 1024)).toFixed(1)}MB, exceeds MAX_ATTACHMENT_MB (${deps.config.maxAttachmentMb}MB)`;
+        deps.status.recordUnsent({ id: entry.id, title: entry.title, url: entry.url, reason: "too_large", lastError });
         failed++;
         deps.logger.warn("entry.skipped", { id: entry.id, reason: "too_large", sizeBytes });
         continue;
@@ -79,8 +81,9 @@ export async function runTick(deps: ProcessorDeps): Promise<LastRun> {
     } catch (err) {
       failed++;
       const reason = classifyError(err);
-      deps.status.recordUnsent({ id: entry.id, title: entry.title, url: entry.url, reason });
-      deps.logger.error("entry.failed", { id: entry.id, reason, error: String(err) });
+      const lastError = describeError(err);
+      deps.status.recordUnsent({ id: entry.id, title: entry.title, url: entry.url, reason, lastError });
+      deps.logger.error("entry.failed", { id: entry.id, reason, error: lastError });
     } finally {
       await sleepFn(deps.config.sendDelayMs);
     }
