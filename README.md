@@ -13,6 +13,16 @@ Tag an article `kindle` in Wallabag and this service picks it up on its next pol
 3. Add `SMTP_FROM` to Amazon's **Approved Personal Document Email List** (*Manage Your Content and Devices → Preferences → Personal Document Settings*). **Amazon silently drops email from unapproved senders — no bounce, no error.** If nothing ever shows up on your Kindle, this is the first thing to check.
 4. `docker compose up -d`
 
+## Container image
+
+Every push to `main`/`master` runs the test suite and, if it passes, builds and publishes an image to GitHub Container Registry at `ghcr.io/<owner>/<repo>` (see `.github/workflows/ci.yml`). Tags produced: `latest` (default branch), `<branch-name>` for other branches, `sha-<short-sha>` for every build, and the semver tag when you push a `v*` git tag.
+
+**GitHub Container Registry packages are private by default.** For Dokploy (or anything else) to pull the image, either:
+- make the package public — on GitHub, go to the package's page (linked from the repo sidebar) → **Package settings** → **Change visibility** → **Public**, or
+- keep it private and give Dokploy a pull credential — a GitHub Personal Access Token with `read:packages` scope, configured in Dokploy as a private registry login for `ghcr.io` (username = your GitHub username, password = the token).
+
+In Dokploy, point the app at `ghcr.io/<owner>/<repo>:latest` (or a specific `sha-`/version tag) as the image source instead of building from the Dockerfile directly.
+
 ## Environment variables
 
 Every variable below is a **runtime environment variable**, read from `.env` at container start. There are **no build-time arguments** and **no build-time secrets** in this project. Build-time `ARG`s are visible in image history, and baking secrets into image layers leaks them — so all secrets (`WALLABAG_PASSWORD`, `WALLABAG_CLIENT_SECRET`, `SMTP_PASSWORD`) are supplied at runtime via `env_file` (or Docker secrets, if you prefer), never at build time. BuildKit `--secret` would only matter if the build itself needed a credential — e.g. a private npm registry token — and this project has none.
