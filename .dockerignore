@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.env
+.git
+.gitignore
+*.test.ts
+vitest.config.ts
+README.md
+instructions.md
