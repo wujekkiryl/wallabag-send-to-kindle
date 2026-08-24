@@ -40,11 +40,13 @@ export async function runTick(deps: ProcessorDeps): Promise<LastRun> {
 
   const startedAt = nowFn();
   const entries = await deps.wallabag.listByTag(deps.config.sourceTag);
+  deps.logger.info("tick.started", { found: entries.length, tag: deps.config.sourceTag });
 
   let sent = 0;
   let failed = 0;
 
   for (const entry of entries) {
+    deps.logger.info("entry.processing", { id: entry.id, title: entry.title });
     try {
       const { buffer, sizeBytes } = await deps.wallabag.downloadEpub(entry.id);
       const maxBytes = deps.config.maxAttachmentMb * 1024 * 1024;
@@ -77,7 +79,7 @@ export async function runTick(deps: ProcessorDeps): Promise<LastRun> {
 
       deps.status.clearUnsent(entry.id);
       sent++;
-      deps.logger.info("entry.sent", { id: entry.id, title: entry.title });
+      deps.logger.info("entry.sent", { id: entry.id, title: entry.title, sizeBytes });
     } catch (err) {
       failed++;
       const reason = classifyError(err);
