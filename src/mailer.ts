@@ -5,6 +5,7 @@ export interface MailTransporter {
     from: string;
     to: string;
     subject: string;
+    text: string;
     attachments: { filename: string; content: Buffer }[];
   }): Promise<unknown>;
 }
@@ -63,6 +64,14 @@ export function createMailer(opts: MailerOptions): Mailer {
           from: opts.from,
           to,
           subject,
+          // A plain-text body is required, not cosmetic: with only a single
+          // attachment and no body, nodemailer collapses the message into one
+          // non-multipart part (Content-Type becomes the attachment's own
+          // type) instead of multipart/mixed with a real attachment part.
+          // Amazon's Send-to-Kindle ingestion then finds no attachment at all
+          // and bounces with "E009 - No Attachment". A body forces the
+          // proper multipart structure on every send.
+          text: "Sent by wallabag-send-to-kindle.",
           attachments: [{ filename, content: buffer }],
         });
       } catch (err) {

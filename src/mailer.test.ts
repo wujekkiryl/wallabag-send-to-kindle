@@ -29,8 +29,29 @@ describe("createMailer", () => {
       from: "sender@example.com",
       to: "me@kindle.com",
       subject: "My Article",
+      text: "Sent by wallabag-send-to-kindle.",
       attachments: [{ filename: "entry-1.epub", content: Buffer.from("epub-bytes") }],
     });
+  });
+
+  it("always includes a non-empty text body alongside the attachment", async () => {
+    // Regression guard: with only an attachment and no body, nodemailer
+    // collapses the message to a single non-multipart part instead of
+    // multipart/mixed, and Amazon's Send-to-Kindle then reports
+    // "E009 - No Attachment" because it finds no attachment part at all.
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "1" });
+    const mailer = createMailer(baseOpts(() => ({ sendMail })));
+
+    await mailer.sendEpub({
+      to: "me@kindle.com",
+      subject: "My Article",
+      filename: "entry-1.epub",
+      buffer: Buffer.from("epub-bytes"),
+    });
+
+    const call = sendMail.mock.calls[0]?.[0];
+    expect(typeof call.text).toBe("string");
+    expect(call.text.length).toBeGreaterThan(0);
   });
 
   it("wraps a rejected sendMail as SmtpError and propagates it", async () => {
