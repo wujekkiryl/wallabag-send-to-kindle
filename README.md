@@ -17,11 +17,11 @@ Tag an article `kindle` in Wallabag and this service picks it up on its next pol
 
 Every push to `main`/`master` runs the test suite and, if it passes, builds and publishes an image to GitHub Container Registry at `ghcr.io/<owner>/<repo>` (see `.github/workflows/ci.yml`). Tags produced: `latest` (default branch), `<branch-name>` for other branches, `sha-<short-sha>` for every build, and the semver tag when you push a `v*` git tag.
 
-**GitHub Container Registry packages are private by default.** For Dokploy (or anything else) to pull the image, either:
+**GitHub Container Registry packages are private by default.** For your deployment platform (Dokploy, Portainer, Coolify, plain `docker run`, Kubernetes, etc.) to pull the image, either:
 - make the package public — on GitHub, go to the package's page (linked from the repo sidebar) → **Package settings** → **Change visibility** → **Public**, or
-- keep it private and give Dokploy a pull credential — a GitHub Personal Access Token with `read:packages` scope, configured in Dokploy as a private registry login for `ghcr.io` (username = your GitHub username, password = the token).
+- keep it private and supply a pull credential — a GitHub Personal Access Token with `read:packages` scope, configured wherever your platform stores registry logins for `ghcr.io` (username = your GitHub username, password = the token).
 
-In Dokploy, point the app at `ghcr.io/<owner>/<repo>:latest` (or a specific `sha-`/version tag) as the image source instead of building from the Dockerfile directly.
+Point your platform at `ghcr.io/<owner>/<repo>:latest` (or a specific `sha-`/version tag) as the image source instead of building from the Dockerfile yourself.
 
 ## Environment variables
 
