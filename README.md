@@ -15,8 +15,6 @@ Tag an article `kindle` in Wallabag and this service picks it up on its next pol
 
 ## Environment variables
 
-Every variable below is a **runtime environment variable**, read from `.env` at container start. There are **no build-time arguments** and **no build-time secrets** in this project. Build-time `ARG`s are visible in image history, and baking secrets into image layers leaks them — so all secrets (`WALLABAG_PASSWORD`, `WALLABAG_CLIENT_SECRET`, `SMTP_PASSWORD`) are supplied at runtime via `env_file` (or Docker secrets, if you prefer), never at build time. BuildKit `--secret` would only matter if the build itself needed a credential — e.g. a private npm registry token — and this project has none.
-
 | Variable | Description | Default | Required | Docker type |
 |---|---|---|---|---|
 | `WALLABAG_URL` | Base URL of your Wallabag instance | — | yes | runtime environment variable |
