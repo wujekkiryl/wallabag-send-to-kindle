@@ -61,7 +61,7 @@ Every variable below is a **runtime environment variable**, read from `.env` at 
 
 ### `GET /status`
 
-In-memory monitoring payload (resets on restart):
+In-memory monitoring payload (resets on restart). Returns `200` when `unsent` is empty, `503` when it isn't — so uptime/monitoring tools that only distinguish 2xx from non-2xx can alert on stuck articles without parsing the body.
 
 ```json
 {

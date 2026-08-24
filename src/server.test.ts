@@ -61,7 +61,23 @@ describe("createServer", () => {
     expect(res.status).toBe(503);
   });
 
-  it("GET /status returns exactly the payload from getStatus()", async () => {
+  it("GET /status returns 200 and the exact payload when nothing is unsent", async () => {
+    const payload: StatusPayload = {
+      lastRun: { startedAt: "t0", finishedAt: "t1", sent: 3, failed: 0 },
+      unsent: [],
+    };
+    const base = await listen({
+      checkHealth: async () => true,
+      getStatus: () => payload,
+      logger: silentLogger,
+    });
+
+    const res = await fetch(`${base}/status`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(payload);
+  });
+
+  it("GET /status returns 503 (but still the exact payload) when entries are unsent", async () => {
     const payload: StatusPayload = {
       lastRun: { startedAt: "t0", finishedAt: "t1", sent: 3, failed: 1 },
       unsent: [
@@ -83,7 +99,7 @@ describe("createServer", () => {
     });
 
     const res = await fetch(`${base}/status`);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(503);
     expect(await res.json()).toEqual(payload);
   });
 

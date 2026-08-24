@@ -35,8 +35,10 @@ async function handleRequest(
   }
 
   if (method === "GET" && url === "/status") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(deps.getStatus()));
+    const payload = deps.getStatus();
+    const statusCode = payload.unsent.length > 0 ? 503 : 200;
+    res.writeHead(statusCode, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(payload));
     return;
   }
 
