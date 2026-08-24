@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { runTick, type ProcessorConfig } from "./processor.js";
+import { runTick, sanitizeFilename, type ProcessorConfig } from "./processor.js";
 import { SmtpError } from "./mailer.js";
 import { WallabagApiError, type WallabagEntry } from "./wallabag.js";
 import { createStatusStore } from "./status.js";
@@ -197,5 +197,47 @@ describe("runTick", () => {
 
     expect(sleep).toHaveBeenCalledTimes(2);
     expect(sleep).toHaveBeenCalledWith(1000);
+  });
+
+  it("sends with a filename derived from the article title, not the entry id", async () => {
+    const entries = [{ ...entry(1), title: "Yes you can measure engineering" }];
+    const wallabag = fakeWallabag(entries);
+    const mailer = fakeMailer();
+    const status = createStatusStore();
+
+    await runTick({ wallabag, mailer, status, logger: silentLogger, config: baseConfig(), sleep: instantSleep });
+
+    expect(mailer.sendEpub).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: "Yes you can measure engineering.epub" }),
+    );
+  });
+});
+
+describe("sanitizeFilename", () => {
+  it("passes a normal title through unchanged (aside from the extension)", () => {
+    expect(sanitizeFilename("9 theses on AI")).toBe("9 theses on AI");
+  });
+
+  it("replaces filesystem/MIME-unsafe characters with spaces", () => {
+    expect(sanitizeFilename('A/B\\C:D*E?F"G<H>I|J')).toBe("A B C D E F G H I J");
+  });
+
+  it("strips control characters, including CR/LF that could inject MIME headers", () => {
+    expect(sanitizeFilename("Evil\r\nBcc: attacker@example.com")).toBe("Evil Bcc attacker@example.com");
+  });
+
+  it("collapses runs of whitespace and trims", () => {
+    expect(sanitizeFilename("  too   much   space  ")).toBe("too much space");
+  });
+
+  it("truncates very long titles", () => {
+    const long = "x".repeat(300);
+    expect(sanitizeFilename(long).length).toBeLessThanOrEqual(120);
+  });
+
+  it("falls back to a generic name when nothing usable remains", () => {
+    expect(sanitizeFilename("")).toBe("article");
+    expect(sanitizeFilename("   ")).toBe("article");
+    expect(sanitizeFilename("///")).toBe("article");
   });
 });

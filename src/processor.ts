@@ -26,6 +26,22 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Amazon's Send-to-Kindle shows the attachment's filename (not the email
+// subject or the EPUB's own metadata) as the document title in the Kindle
+// library, so this needs to be the article title, not `entry-${id}`.
+// Strips control characters (including CR/LF, which would otherwise let a
+// crafted article title inject extra MIME headers) and filesystem-unsafe
+// characters, and falls back to a generic name if nothing usable remains.
+export function sanitizeFilename(title: string): string {
+  const cleaned = title
+    .replace(/[\x00-\x1f\x7f/\\:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120)
+    .trim();
+  return cleaned || "article";
+}
+
 function classifyError(err: unknown): string {
   if (err instanceof SmtpError) return "smtp_error";
   if (err instanceof WallabagApiError || err instanceof AuthError || err instanceof RefreshRejectedError) {
@@ -62,7 +78,7 @@ export async function runTick(deps: ProcessorDeps): Promise<LastRun> {
       await deps.mailer.sendEpub({
         to: deps.config.kindleEmail,
         subject: entry.title,
-        filename: `entry-${entry.id}.epub`,
+        filename: `${sanitizeFilename(entry.title)}.epub`,
         buffer,
       });
 
